@@ -13,11 +13,18 @@ class ExplorerNodeManager implements Disposable {
     private explorerNodeMap: Map<string, LeetCodeNode> = new Map<string, LeetCodeNode>();
     private companySet: Set<string> = new Set<string>();
     private tagSet: Set<string> = new Set<string>();
+    private refreshVersion: number = 0;
 
     public async refreshCache(): Promise<void> {
         this.dispose();
+        const version = this.refreshVersion;
         const shouldHideSolved: boolean = shouldHideSolvedProblem();
-        for (const problem of await list.listProblems()) {
+        const problems = await list.listProblems();
+        // A newer refresh or disposal invalidates the entire pending list.
+        if (version !== this.refreshVersion) {
+            return;
+        }
+        for (const problem of problems) {
             if (shouldHideSolved && problem.state === ProblemState.AC) {
                 continue;
             }
@@ -149,6 +156,7 @@ class ExplorerNodeManager implements Disposable {
     }
 
     public dispose(): void {
+        this.refreshVersion++;
         this.explorerNodeMap.clear();
         this.companySet.clear();
         this.tagSet.clear();
